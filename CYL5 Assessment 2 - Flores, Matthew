@@ -1,0 +1,82 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.linear_model import SGDClassifier
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.metrics import accuracy_score, classification_report
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("heart_disease_uci.csv")
+
+label_cols = ['sex', 'cp', 'restecg', 'slope', 'thal', 'dataset']
+encoder = LabelEncoder()
+
+for col in label_cols:
+    df[col] = encoder.fit_transform(df[col].astype(str))
+
+X = df.drop(["num", "id"], axis=1)
+y = (df["num"] > 0).astype(int)
+
+imputer = SimpleImputer(strategy="median")
+X = imputer.fit_transform(X)
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X_scaled, y, test_size=0.2, random_state=42
+)
+
+# -----------------------------
+# MLPClassifier
+# -----------------------------
+model1 = MLPClassifier(
+    hidden_layer_sizes=(10, 5),
+    solver='lbfgs',
+    activation='relu',
+    max_iter=2000,
+    random_state=42
+)
+
+model1.fit(X_train, y_train)
+y_pred1 = model1.predict(X_test)
+
+mlp_accuracy = accuracy_score(y_test, y_pred1)
+
+print("MLPClassifier Results")
+print("Accuracy:", mlp_accuracy)
+print(classification_report(y_test, y_pred1))
+
+
+model2 = SGDClassifier(
+    loss='log_loss',
+    max_iter=2000,
+    learning_rate='optimal',
+    random_state=42
+)
+
+model2.fit(X_train, y_train)
+y_pred2 = model2.predict(X_test)
+
+sgd_accuracy = accuracy_score(y_test, y_pred2)
+
+print("SGDClassifier Results")
+print("Accuracy:", sgd_accuracy)
+print(classification_report(y_test, y_pred2))
+
+
+
+plt.figure(figsize=(7,5))
+models = ['MLPClassifier', 'SGDClassifier']
+accuracies = [mlp_accuracy, sgd_accuracy]
+
+plt.bar(models, accuracies)
+plt.title('Accuracy Comparison: MLPClassifier vs SGDClassifier')
+plt.ylabel('Accuracy Score')
+plt.ylim(0, 1)
+
+for i, v in enumerate(accuracies):
+    plt.text(i, v + 0.02, f"{v:.2f}", ha='center', fontsize=12)
+
+plt.show()
